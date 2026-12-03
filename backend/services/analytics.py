@@ -211,7 +211,7 @@ def compute_dataset_analytics(
             "totalRecords": full_total,
             "filteredRecords": total_filtered,
             "featureCount": 11,
-            "encodedFeatureCount": len(bundle.feature_columns),
+            "encodedFeatureCount": len(bundle.transformed_feature_columns),
             "positiveCount": full_pos,
             "negativeCount": full_total - full_pos,
             "positiveRate": round(full_pos / full_total, 4) if full_total else 0.0,

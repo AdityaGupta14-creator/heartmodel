@@ -1,19 +1,21 @@
 from __future__ import annotations
 
-import json
 from typing import Any
 
-from .config import resolve_artifact_path
 from .model_loader import FEATURE_DISPLAY_LABELS, ModelBundle
 
 
 def build_global_feature_importance(bundle: ModelBundle) -> list[dict[str, Any]]:
-    coefs = [float(c) for c in bundle.model.coef_[0]]
-    means = [float(m) for m in bundle.scaler.mean_]
-    scales = [float(s) for s in bundle.scaler.scale_]
+    coefs = [float(c) for c in bundle.classifier.coef_[0]]
+    continuous_cols = set(
+        bundle.metadata.get(
+            "zeroImputedNumericalColumns", ["RestingBP", "Cholesterol"]
+        )
+        + bundle.metadata.get("continuousNumericalColumns", ["Age", "MaxHR", "Oldpeak"])
+    )
 
     items = []
-    for idx, feature in enumerate(bundle.feature_columns):
+    for idx, feature in enumerate(bundle.transformed_feature_columns):
         coef = round(coefs[idx], 6)
         shap_imp = bundle.global_mean_abs_shap.get(feature)
         items.append(
@@ -23,28 +25,22 @@ def build_global_feature_importance(bundle: ModelBundle) -> list[dict[str, Any]]
                 "coefficient": coef,
                 "absImportance": round(abs(coef), 4),
                 "meanAbsShap": round(shap_imp, 4) if shap_imp is not None else None,
+                "featureScaleType": "Standardized" if feature in continuous_cols else "Binary (0/1)",
                 "direction": "Positive (Higher Risk)" if coef >= 0 else "Negative (Lower Risk)",
-                "scalerMean": round(means[idx], 4),
-                "scalerScale": round(scales[idx], 4),
             }
         )
 
-    items.sort(key=lambda item: item["absImportance"], reverse=True)
+    items.sort(
+        key=lambda item: (item["meanAbsShap"] if item["meanAbsShap"] is not None else item["absImportance"]),
+        reverse=True,
+    )
     return items
 
 
 def get_model_insights(bundle: ModelBundle) -> dict[str, Any]:
-    params = bundle.model.get_params() if hasattr(bundle.model, "get_params") else {}
+    params = bundle.classifier.get_params() if hasattr(bundle.classifier, "get_params") else {}
     feature_importance = build_global_feature_importance(bundle)
-
-    # Check if an explicit held-out test evaluation artifact exists (never compute from training rows)
-    eval_data: dict[str, Any] | None = None
-    try:
-        eval_path = resolve_artifact_path("evaluation_metrics.json")
-        with open(eval_path, "r", encoding="utf-8") as f:
-            eval_data = json.load(f)
-    except FileNotFoundError:
-        eval_data = None
+    eval_data = bundle.evaluation_metrics
 
     full_pos_rate = 0.5534
     if bundle.dataset_df is not None and len(bundle.dataset_df) > 0:
@@ -77,6 +73,10 @@ def get_model_insights(bundle: ModelBundle) -> dict[str, Any]:
             "f1Score": None,
             "rocAuc": None,
             "prAuc": None,
+            "brierScore": None,
+            "falseNegativeRate": None,
+            "falsePositiveRate": None,
+            "specificity": None,
         }
     )
 
@@ -87,30 +87,37 @@ def get_model_insights(bundle: ModelBundle) -> dict[str, Any]:
         "evaluationNote": (
             eval_data.get("note", "Loaded from held-out evaluation artifact.")
             if eval_data
-            else "No separate held-out test dataset or saved evaluation_metrics.json exists in the workspace. Metrics are intentionally omitted rather than recalculated on training data or fabricated."
+            else "No separate held-out evaluation_metrics.json artifact was found."
         ),
         "artifactMeta": {
-            "modelArtifact": "LR.pkl",
-            "scalerArtifact": "scaler.pkl",
-            "columnsArtifact": "columns.pkl",
-            "estimator": type(bundle.model).__name__,
+            "modelArtifact": "cardio_pipeline.pkl",
+            "metadataArtifact": "cardio_metadata.json",
+            "evaluationArtifact": "evaluation_metrics.json" if evaluation_available else None,
+            "estimator": type(bundle.classifier).__name__,
             "supportsProbability": bundle.supports_probability,
-            "isPipeline": hasattr(bundle.model, "steps"),
-            "classes": [int(c) for c in bundle.model.classes_]
-            if hasattr(bundle.model, "classes_")
+            "isPipeline": hasattr(bundle.pipeline, "steps"),
+            "classes": [int(c) for c in bundle.classifier.classes_]
+            if hasattr(bundle.classifier, "classes_")
             else [0, 1],
             "params": {
-                "penalty": params.get("penalty"),
                 "C": params.get("C"),
                 "solver": params.get("solver"),
+                "max_iter": params.get("max_iter"),
+                "random_state": params.get("random_state"),
             },
-            "featureColumns": bundle.feature_columns,
-            "intercept": round(float(bundle.model.intercept_[0]), 6),
+            "rawFeatureColumns": bundle.raw_feature_columns,
+            "featureColumns": bundle.transformed_feature_columns,
+            "intercept": round(float(bundle.classifier.intercept_[0]), 6),
+            "split": bundle.metadata.get("split"),
+            "targetMapping": bundle.metadata.get("targetMapping", {"0": "No Heart Disease", "1": "Heart Disease"}),
         },
         "explanationAvailable": bundle.explanation_available,
         "explanationNote": bundle.explanation_note,
         "metrics": metrics,
         "confusionMatrix": eval_data.get("confusionMatrix") if eval_data else None,
+        "classificationReport": eval_data.get("classificationReport") if eval_data else None,
+        "calibrationBins": eval_data.get("calibrationBins") if eval_data else None,
+        "trainCrossValidation5Fold": eval_data.get("trainCrossValidation5Fold") if eval_data else None,
         "rocCurve": eval_data.get("rocCurve") if eval_data else None,
         "prCurve": eval_data.get("prCurve") if eval_data else None,
         "baselineRocCurve": baseline_roc,
@@ -118,14 +125,14 @@ def get_model_insights(bundle: ModelBundle) -> dict[str, Any]:
         "featureImportance": feature_importance,
         "models": [
             {
-                "id": "lr-pkl",
-                "name": f"{type(bundle.model).__name__} (LR.pkl)",
+                "id": "cardio-pipeline-pkl",
+                "name": "LogisticRegression Pipeline (cardio_pipeline.pkl)",
                 "status": (
-                    "Verified Test Evaluation"
+                    f"Verified Held-Out Evaluation (n={eval_data.get('testRows', 184)})"
                     if evaluation_available
-                    else "Loaded & Serving Predictions (No Saved Test Split Metrics)"
+                    else "Loaded & Serving Predictions"
                 ),
-                "scaler": f"{type(bundle.scaler).__name__} ({len(bundle.feature_columns)} features)",
+                "scaler": f"ColumnTransformer + StandardScaler + OneHotEncoder ({len(bundle.transformed_feature_columns)} features)",
                 "accuracy": metrics.get("accuracy"),
                 "precision": metrics.get("precision"),
                 "recall": metrics.get("recall"),

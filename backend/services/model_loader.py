@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 from dataclasses import dataclass, field
 from typing import Any
@@ -8,6 +9,7 @@ import joblib
 import numpy as np
 import pandas as pd
 import shap
+from sklearn.model_selection import train_test_split
 
 from .config import resolve_artifact_path
 
@@ -31,24 +33,30 @@ FEATURE_DISPLAY_LABELS: dict[str, str] = {
     "ST_Slope_Up": "ST Slope: Upsloping",
 }
 
-
-def encode_raw_dataframe(raw_df: pd.DataFrame, feature_columns: list[str]) -> pd.DataFrame:
-    """Encode raw clinical rows into the exact 15-feature training column order.
-
-    Uses `drop_first=False` followed by `.reindex(columns=feature_columns, fill_value=0)`
-    so single-row inference preserves the identical `drop_first=True` baseline encoding
-    used when training `LR.pkl` and `scaler.pkl`.
-    """
-    encoded = pd.get_dummies(raw_df, drop_first=False)
-    aligned = encoded.reindex(columns=feature_columns, fill_value=0).astype(float)
-    return aligned
+DEFAULT_RAW_FEATURE_COLUMNS = [
+    "Age",
+    "Sex",
+    "ChestPainType",
+    "RestingBP",
+    "Cholesterol",
+    "FastingBS",
+    "RestingECG",
+    "MaxHR",
+    "ExerciseAngina",
+    "Oldpeak",
+    "ST_Slope",
+]
 
 
 @dataclass
 class ModelBundle:
-    model: Any
-    scaler: Any
-    feature_columns: list[str]
+    pipeline: Any
+    preprocessor: Any
+    classifier: Any
+    raw_feature_columns: list[str]
+    transformed_feature_columns: list[str]
+    metadata: dict[str, Any]
+    evaluation_metrics: dict[str, Any] | None
     dataset_df: pd.DataFrame | None
     explainer: Any | None
     explanation_available: bool
@@ -60,25 +68,39 @@ class ModelBundle:
 
 
 def load_model_bundle() -> ModelBundle:
-    """Load existing ML model, scaler, column schema, dataset, and SHAP explainer once."""
-    model_path = resolve_artifact_path("LR.pkl")
-    scaler_path = resolve_artifact_path("scaler.pkl")
-    columns_path = resolve_artifact_path("columns.pkl")
+    """Load the recovered cardio_pipeline.pkl, metadata, evaluation results, and SHAP explainer once."""
+    pipeline_path = resolve_artifact_path("cardio_pipeline.pkl")
+    pipeline = joblib.load(pipeline_path)
 
-    model = joblib.load(model_path)
-    scaler = joblib.load(scaler_path)
-    feature_columns = list(joblib.load(columns_path))
+    if not hasattr(pipeline, "named_steps") or "preprocessor" not in pipeline.named_steps or "classifier" not in pipeline.named_steps:
+        raise RuntimeError("cardio_pipeline.pkl must contain 'preprocessor' and 'classifier' pipeline steps.")
 
-    if hasattr(scaler, "n_features_in_") and int(scaler.n_features_in_) != len(feature_columns):
-        raise RuntimeError("Scaler feature dimensionality does not match column schema.")
+    preprocessor = pipeline.named_steps["preprocessor"]
+    classifier = pipeline.named_steps["classifier"]
 
-    if hasattr(model, "n_features_in_") and int(model.n_features_in_) != len(feature_columns):
-        raise RuntimeError("Model feature dimensionality does not match column schema.")
+    metadata: dict[str, Any] = {}
+    try:
+        metadata_path = resolve_artifact_path("cardio_metadata.json")
+        with open(metadata_path, "r", encoding="utf-8") as f:
+            metadata = json.load(f)
+    except FileNotFoundError:
+        logger.warning("cardio_metadata.json not found; using default raw feature ordering.")
 
-    supports_probability = callable(getattr(model, "predict_proba", None))
+    evaluation_metrics: dict[str, Any] | None = None
+    try:
+        eval_path = resolve_artifact_path("evaluation_metrics.json")
+        with open(eval_path, "r", encoding="utf-8") as f:
+            evaluation_metrics = json.load(f)
+    except FileNotFoundError:
+        logger.warning("evaluation_metrics.json not found; evaluation metrics remain disabled.")
+
+    raw_feature_columns = list(metadata.get("rawFeatureColumns", DEFAULT_RAW_FEATURE_COLUMNS))
+    transformed_feature_columns = [str(c) for c in preprocessor.get_feature_names_out()]
+
+    supports_probability = callable(getattr(pipeline, "predict_proba", None))
     positive_class_index: int | None = None
-    if supports_probability and hasattr(model, "classes_"):
-        classes = list(model.classes_)
+    if supports_probability and hasattr(classifier, "classes_"):
+        classes = list(classifier.classes_)
         if 1 in classes:
             positive_class_index = classes.index(1)
 
@@ -96,50 +118,66 @@ def load_model_bundle() -> ModelBundle:
 
     try:
         if dataset_df is not None and "HeartDisease" in dataset_df.columns:
-            raw_features = dataset_df.drop(columns=["HeartDisease"])
-            encoded_bg = encode_raw_dataframe(raw_features, feature_columns)
-            scaled_bg = scaler.transform(encoded_bg)
-            masker = shap.maskers.Independent(scaled_bg, max_samples=len(scaled_bg))
-            explainer = shap.LinearExplainer(model, masker)
+            split_cfg = metadata.get("split", {})
+            test_size = float(split_cfg.get("testSize", 0.2))
+            random_seed = int(split_cfg.get("randomSeed", 42))
 
-            shap_matrix = np.asarray(explainer.shap_values(scaled_bg), dtype=float)
+            X_all = dataset_df[raw_feature_columns].copy()
+            X_all["Oldpeak"] = X_all["Oldpeak"].astype(float)
+            y_all = dataset_df["HeartDisease"].astype(int)
+
+            # Use ONLY X_train as SHAP reference background so test samples stay untouched
+            X_train_bg, _, _, _ = train_test_split(
+                X_all, y_all, test_size=test_size, stratify=y_all, random_state=random_seed
+            )
+            transformed_bg = preprocessor.transform(X_train_bg)
+            masker = shap.maskers.Independent(transformed_bg, max_samples=len(transformed_bg))
+            explainer = shap.LinearExplainer(classifier, masker)
+
+            shap_matrix = np.asarray(explainer.shap_values(transformed_bg), dtype=float)
             mean_abs = np.mean(np.abs(shap_matrix), axis=0)
             global_mean_abs_shap = {
-                col: round(float(val), 6) for col, val in zip(feature_columns, mean_abs)
+                col: round(float(val), 6)
+                for col, val in zip(transformed_feature_columns, mean_abs)
             }
             explanation_available = True
             explanation_note = (
-                "SHAP LinearExplainer computed in log-odds space using the standardized "
-                "heart.csv reference background (918 samples)."
+                f"SHAP LinearExplainer computed in log-odds space over the clean imputed "
+                f"training background ({len(X_train_bg)} X_train rows)."
             )
         else:
-            zero_bg = np.zeros((1, len(feature_columns)), dtype=float)
-            explainer = shap.LinearExplainer(model, zero_bg)
+            zero_bg = np.zeros((1, len(transformed_feature_columns)), dtype=float)
+            explainer = shap.LinearExplainer(classifier, zero_bg)
             explanation_available = True
             explanation_note = (
-                "SHAP LinearExplainer computed in log-odds space relative to the scaler's "
-                "standardized mean (zero vector)."
+                "SHAP LinearExplainer computed in log-odds space relative to a zero reference vector."
             )
-    except Exception as exc:  # pragma: no cover - defensive fallback
+    except Exception as exc:  # pragma: no cover
         logger.warning("SHAP initialization failed: %s", exc)
         explainer = None
         explanation_available = False
         explanation_note = (
-            "SHAP explanation engine could not be initialized for the loaded estimator."
+            "SHAP explanation engine could not be initialized for the loaded pipeline."
         )
 
     logger.info(
-        "Loaded model=%s features=%d predict_proba=%s shap=%s",
-        type(model).__name__,
-        len(feature_columns),
+        "Loaded pipeline=%s estimator=%s raw_features=%d transformed_features=%d predict_proba=%s shap=%s",
+        pipeline_path.name,
+        type(classifier).__name__,
+        len(raw_feature_columns),
+        len(transformed_feature_columns),
         supports_probability,
         explanation_available,
     )
 
     return ModelBundle(
-        model=model,
-        scaler=scaler,
-        feature_columns=feature_columns,
+        pipeline=pipeline,
+        preprocessor=preprocessor,
+        classifier=classifier,
+        raw_feature_columns=raw_feature_columns,
+        transformed_feature_columns=transformed_feature_columns,
+        metadata=metadata,
+        evaluation_metrics=evaluation_metrics,
         dataset_df=dataset_df,
         explainer=explainer,
         explanation_available=explanation_available,

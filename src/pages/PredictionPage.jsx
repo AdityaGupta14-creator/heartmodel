@@ -42,7 +42,7 @@ export default function PredictionPage() {
                   : 'FastAPI Backend Not Reachable'}
               </h2>
               <StatusBadge variant={isOnline ? 'teal' : 'danger'}>
-                {isOnline ? 'POST /predict • LR.pkl' : 'Offline'}
+                {isOnline ? 'POST /predict • cardio_pipeline.pkl' : 'Offline'}
               </StatusBadge>
             </div>
             <p className="mt-0.5 text-xs text-slate-500">

@@ -182,7 +182,7 @@ export default function PredictionResult({ result }) {
             <StatusBadge variant={meta.badgeVariant} dot>
               {meta.shortLabel}
             </StatusBadge>
-            <StatusBadge variant="teal">Live FastAPI • LR.pkl</StatusBadge>
+            <StatusBadge variant="teal">Live FastAPI • cardio_pipeline.pkl</StatusBadge>
           </div>
 
           <div className="mt-4 flex items-start gap-4">
@@ -211,7 +211,7 @@ export default function PredictionResult({ result }) {
               <p>
                 <strong className="text-[#0f2942]">Experimental ML Disclaimer:</strong>{' '}
                 {result.disclaimer ||
-                  'This output reflects statistical pattern matching by LogisticRegression (LR.pkl) and is not a medical diagnosis. It cannot confirm the presence or absence of heart disease. Always consult a qualified healthcare professional.'}
+                  'This output reflects statistical pattern matching by LogisticRegression (cardio_pipeline.pkl) and is not a medical diagnosis. It cannot confirm the presence or absence of heart disease. Always consult a qualified healthcare professional.'}
               </p>
             </div>
           </div>
@@ -486,7 +486,7 @@ export default function PredictionResult({ result }) {
             </div>
             <div>
               <p className="mb-1.5 text-xs font-semibold text-slate-600">
-                Encoded 15-Feature Vector (<code className="font-mono">columns.pkl</code> order)
+                Transformed 15-Feature Vector (<code className="font-mono">cardio_pipeline.pkl</code>)
               </p>
               <pre className="overflow-x-auto rounded-xl bg-slate-950 p-3.5 font-mono text-xs text-teal-300">
                 {JSON.stringify(encoded.namedFeatures, null, 2)}

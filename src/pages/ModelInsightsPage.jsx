@@ -145,8 +145,16 @@ export default function ModelInsightsPage() {
       {/* Honesty / Evaluation Status Banner */}
       <div className="card-surface flex flex-wrap items-center justify-between gap-4 px-5 py-4">
         <div className="flex items-start gap-3">
-          <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-            <AlertTriangle className="h-4 w-4" />
+          <div
+            className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+              isLiveEval ? 'bg-teal-50 text-teal-600' : 'bg-amber-50 text-amber-600'
+            }`}
+          >
+            {isLiveEval ? (
+              <CheckCircle2 className="h-4 w-4" />
+            ) : (
+              <AlertTriangle className="h-4 w-4" />
+            )}
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -390,21 +398,21 @@ export default function ModelInsightsPage() {
         </ChartCard>
       </div>
 
-      {/* Global Feature Importance (SHAP + LR.pkl Coefficients) + Specification */}
+      {/* Global Feature Importance (SHAP + Pipeline Coefficients) + Specification */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <ChartCard
           className="xl:col-span-8"
           title={
             activeMode === 'shap'
               ? 'Global Feature Importance (Mean |SHAP| Impact)'
-              : 'Model Feature Importance (Standardized Coefficients)'
+              : 'Model Feature Importance (Logistic Regression Coefficients)'
           }
           subtitle={
             activeMode === 'shap'
-              ? 'Average magnitude of SHAP log-odds contributions across heart.csv (918 rows)'
-              : 'Learned standardized log-odds weights from LR.pkl across 15 StandardScaler features'
+              ? 'Average magnitude of SHAP log-odds contributions across clean X_train background (734 rows)'
+              : 'Learned log-odds weights from cardio_pipeline.pkl (continuous features standardized; binary features 0/1)'
           }
-          badge={<StatusBadge variant="teal">Verified from LR.pkl + SHAP</StatusBadge>}
+          badge={<StatusBadge variant="teal">Verified from cardio_pipeline.pkl + SHAP</StatusBadge>}
           action={
             hasShapGlobal && (
               <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-xs">
@@ -434,7 +442,7 @@ export default function ModelInsightsPage() {
             )
           }
           heightClass="h-[440px]"
-          footer="Note: Global feature importance reflects statistical weight inside LogisticRegression (LR.pkl) and does not establish causal medical relationships."
+          footer="Note: Global feature importance reflects statistical weight inside LogisticRegression (cardio_pipeline.pkl) and does not establish causal medical relationships."
         >
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
@@ -495,9 +503,9 @@ export default function ModelInsightsPage() {
                 </dd>
               </div>
               <div className="flex justify-between border-b border-slate-100 pb-2">
-                <dt className="text-slate-500">Regularization</dt>
+                <dt className="text-slate-500">Hyperparameters</dt>
                 <dd className="font-mono font-semibold text-[#0f2942]">
-                  penalty={insights.artifactMeta.params.penalty}, C={insights.artifactMeta.params.C}
+                  C={insights.artifactMeta.params.C}, max_iter={insights.artifactMeta.params.max_iter}
                 </dd>
               </div>
               <div className="flex justify-between border-b border-slate-100 pb-2">
@@ -528,13 +536,97 @@ export default function ModelInsightsPage() {
           </div>
 
           <div className="mt-5 rounded-xl border border-slate-200/80 bg-[#f8fbff] p-3.5 text-xs leading-relaxed text-slate-600">
-            <strong className="text-[#0f2942]">Preprocessing Chain:</strong> Incoming inputs are
-            encoded into the 15-column <code className="font-mono">columns.pkl</code> schema,
-            transformed via <code className="font-mono">scaler.pkl</code>, and evaluated by{' '}
-            <code className="font-mono">LR.pkl</code>.
+            <strong className="text-[#0f2942]">Preprocessing Chain:</strong> Incoming inputs pass
+            into <code className="font-mono">cardio_pipeline.pkl</code> (train-fitted{' '}
+            <code className="font-mono">SimpleImputer</code>,{' '}
+            <code className="font-mono">StandardScaler</code>, and{' '}
+            <code className="font-mono">OneHotEncoder</code>) before{' '}
+            <code className="font-mono">LogisticRegression</code>.
           </div>
         </section>
       </div>
+
+      {/* Holdout Error Analysis, CV Stability & Probability Calibration */}
+      {isLiveEval && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <section className="card-surface p-5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-base font-bold text-[#0f2942]">
+                Error Profile &amp; Training Cross-Validation
+              </h3>
+              <StatusBadge variant="teal">Untouched Split (seed=42)</StatusBadge>
+            </div>
+            <p className="mt-0.5 text-xs text-slate-500">
+              False negative rate, specificity, Brier calibration score, and 5-fold stratified CV inside X_train
+            </p>
+
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="rounded-xl border border-slate-200/80 bg-[#f8fbff] p-3">
+                <p className="text-[11px] font-medium text-slate-500">False Negative Rate</p>
+                <p className="tabular-nums mt-1 font-mono text-lg font-bold text-rose-600">
+                  {formatMetricPercent(metrics.falseNegativeRate)}
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200/80 bg-[#f8fbff] p-3">
+                <p className="text-[11px] font-medium text-slate-500">Specificity</p>
+                <p className="tabular-nums mt-1 font-mono text-lg font-bold text-teal-700">
+                  {formatMetricPercent(metrics.specificity)}
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200/80 bg-[#f8fbff] p-3">
+                <p className="text-[11px] font-medium text-slate-500">Brier Score</p>
+                <p className="tabular-nums mt-1 font-mono text-lg font-bold text-[#0f2942]">
+                  {metrics.brierScore !== undefined && metrics.brierScore !== null
+                    ? Number(metrics.brierScore).toFixed(4)
+                    : '—'}
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200/80 bg-[#f8fbff] p-3">
+                <p className="text-[11px] font-medium text-slate-500">Train 5-Fold ROC-AUC</p>
+                <p className="tabular-nums mt-1 font-mono text-lg font-bold text-blue-700">
+                  {insights.trainCrossValidation5Fold?.roc_auc?.mean ?? '—'}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <ChartCard
+            title="Probability Calibration (5 Quantile Bins)"
+            subtitle="Mean predicted probability vs observed positive fraction on X_test (n=184)"
+            badge={<StatusBadge variant="blue">predict_proba</StatusBadge>}
+            heightClass="h-56"
+            footer="Points close to the diagonal indicate well-calibrated probability estimates."
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart
+                data={insights.calibrationBins || []}
+                margin={{ top: 10, right: 16, left: -10, bottom: 0 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2ecf5" />
+                <XAxis
+                  dataKey="meanPredicted"
+                  type="number"
+                  domain={[0, 1]}
+                  tick={{ fontSize: 11, fill: '#475569' }}
+                />
+                <YAxis type="number" domain={[0, 1]} tick={{ fontSize: 11, fill: '#64748b' }} />
+                <Tooltip
+                  contentStyle={{ borderRadius: '12px', borderColor: '#e2ecf5', fontSize: '12px' }}
+                />
+                <Legend wrapperStyle={{ fontSize: '12px' }} />
+                <Line
+                  type="monotone"
+                  dataKey="actualFraction"
+                  name="Observed Positive Fraction"
+                  stroke="#1d6fe8"
+                  strokeWidth={2.5}
+                  dot={{ r: 4 }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </ChartCard>
+        </div>
+      )}
 
       {/* Model Comparison Section */}
       <section className="space-y-3">
@@ -544,7 +636,7 @@ export default function ModelInsightsPage() {
               Model Registry
             </h2>
             <p className="text-xs text-slate-500">
-              Active estimator loaded by FastAPI from <code className="font-mono">LR.pkl</code>.
+              Active estimator loaded by FastAPI from <code className="font-mono">cardio_pipeline.pkl</code>.
             </p>
           </div>
           <StatusBadge variant="neutral">1 Model Loaded</StatusBadge>

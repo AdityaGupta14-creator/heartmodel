@@ -50,8 +50,8 @@ function normalizePredictionResponse(data, rawInput) {
   return {
     id: data.prediction_id || data.id || `PRED-${Date.now().toString(36).toUpperCase()}`,
     createdAt: data.timestamp || data.createdAt || new Date().toISOString(),
-    sourceLabel: 'FastAPI ML Backend (LR.pkl)',
-    modelName: data.model_name || 'LogisticRegression (LR.pkl)',
+    sourceLabel: 'FastAPI ML Backend (cardio_pipeline.pkl)',
+    modelName: data.model_name || 'LogisticRegression Pipeline (cardio_pipeline.pkl)',
     prediction,
     predictionLabel: data.prediction_label,
     probability,

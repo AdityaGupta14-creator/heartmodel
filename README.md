@@ -1,15 +1,19 @@
 # CardioPredict — Heart Disease Prediction & Analytics Platform
 
-Full-stack healthcare analytics and machine learning prediction application integrating a **React + Vite + Tailwind CSS + Recharts** frontend with a **Python FastAPI** backend powered by the existing trained scikit-learn model (`LR.pkl`, `scaler.pkl`, `columns.pkl`) and `heart.csv`.
+Full-stack healthcare analytics and machine learning prediction application integrating a **React + Vite + Tailwind CSS + Recharts** frontend with a **Python FastAPI** backend powered by a reproducible scikit-learn pipeline (`cardio_pipeline.pkl`) trained via `train.py` on `heart.csv`.
 
 ## 1. Architecture Overview
 
 ```text
 heart/
-├── LR.pkl                 # Existing trained LogisticRegression model (unmodified)
-├── scaler.pkl             # Existing fitted StandardScaler (15 features, unmodified)
-├── columns.pkl            # Exact ordered 15-feature schema list
+├── train.py               # Reproducible pipeline training & held-out evaluation script
+├── cardio_pipeline.pkl    # Recovered Pipeline (ColumnTransformer + LogisticRegression)
+├── cardio_metadata.json   # Feature schema, target mapping, split & hyperparameter metadata
+├── evaluation_metrics.json# Verified held-out test metrics, confusion matrix, ROC/PR & calibration
+├── MODEL_RECOVERY_REPORT.md# Forensic findings, recovery steps, metrics & limitations
 ├── heart.csv              # Clinical reference dataset (918 records)
+├── backups/               # Preserved SHA-256 backups of legacy LR.pkl, scaler.pkl, columns.pkl & test split
+├── LR.pkl, scaler.pkl, columns.pkl # Original legacy artifacts (kept untouched)
 ├── backend/
 │   ├── main.py            # FastAPI app, startup lifespan loader, CORS, routes
 │   ├── requirements.txt   # Python dependencies
@@ -17,10 +21,10 @@ heart/
 │   ├── schemas/           # Pydantic v2 request/response validation schemas
 │   ├── services/
 │   │   ├── config.py      # Artifact path resolution & CORS config
-│   │   ├── model_loader.py# Startup-once loader for LR.pkl, scaler.pkl, columns.pkl & SHAP
-│   │   ├── predictor.py   # Preprocessing, prediction, probability, SHAP explanation
+│   │   ├── model_loader.py# Startup-once loader for cardio_pipeline.pkl, metadata, metrics & SHAP
+│   │   ├── predictor.py   # Pipeline inference, probability, and SHAP log-odds explanation
 │   │   ├── analytics.py   # Real Recharts cohort aggregations from heart.csv
-│   │   └── insights.py    # Global SHAP importance, coefficients & honest eval state
+│   │   └── insights.py    # Global SHAP importance, coefficients & verified test metrics
 │   └── tests/
 │       └── test_api.py    # pytest integration suite
 ├── src/
@@ -29,19 +33,20 @@ heart/
 │   ├── hooks/             # usePrediction, usePredictionHistory, useDatasetAnalytics, useModelInsights
 │   ├── pages/             # Overview, Prediction, Results, Analytics, Model Insights, History
 │   ├── services/api.js    # Centralized Axios client calling FastAPI endpoints
-│   └── utils/             # Exact 15-feature encoding, validation & formatters
+│   └── utils/             # Exact schema definitions, validation & formatters
 ├── .env                   # Frontend API base URL configuration
 ├── .env.example           # Example frontend environment configuration
 └── package.json           # React + Vite dependencies
 ```
 
 ### Model & Preprocessing Details
-- **Estimator**: `LogisticRegression` (`LR.pkl`), supports `predict_proba`, binary classes `[0, 1]`, not wrapped in an sklearn `Pipeline`.
-- **Scaler**: `StandardScaler` (`scaler.pkl`) fitted on 15 features (`columns.pkl`):
-  `['Age', 'RestingBP', 'Cholesterol', 'FastingBS', 'MaxHR', 'Oldpeak', 'Sex_M', 'ChestPainType_ATA', 'ChestPainType_NAP', 'ChestPainType_TA', 'RestingECG_Normal', 'RestingECG_ST', 'ExerciseAngina_Y', 'ST_Slope_Flat', 'ST_Slope_Up']`.
-- **Categorical Baseline Encodings** (`drop_first=True`):
-  `Sex='F'`, `ChestPainType='ASY'`, `RestingECG='LVH'`, `ExerciseAngina='N'`, `ST_Slope='Down'`.
-- **SHAP Explainability**: Uses `shap.LinearExplainer` over standardized inputs in log-odds space (`heart.csv` background). Feature contributions explain model weighting only and do not imply causal medical relationships.
+- **Pipeline (`cardio_pipeline.pkl`)**: `Pipeline([('preprocessor', ColumnTransformer(...)), ('classifier', LogisticRegression(C=1.0, solver='lbfgs', max_iter=1000, random_state=42))])`, supporting `predict_proba` with classes `[0, 1]` (`1` = Heart Disease).
+- **Train-Only Preprocessing**:
+  - `RestingBP`, `Cholesterol`: `SimpleImputer(missing_values=0, strategy='median')` → `StandardScaler()`.
+  - `Age`, `MaxHR`, `Oldpeak`: `StandardScaler()` (`Oldpeak` preserved as continuous `float64`).
+  - `FastingBS`: binary passthrough (`0/1`).
+  - `Sex`, `ChestPainType`, `RestingECG`, `ExerciseAngina`, `ST_Slope`: `OneHotEncoder(drop='first', handle_unknown='ignore', sparse_output=False)`.
+- **SHAP Explainability**: Uses `shap.LinearExplainer` over the clean imputed/transformed `X_train` background (`734` rows) in log-odds space. Feature contributions explain model weighting only and do not imply causal medical relationships.
 
 ---
 
@@ -49,7 +54,7 @@ heart/
 
 ### Prerequisites
 - Python 3.10+ (tested on Python 3.14.7)
-- Existing model files (`LR.pkl`, `scaler.pkl`, `columns.pkl`) and `heart.csv` in the project root (or set `CARDIOPREDICT_MODEL_DIR`).
+- `heart.csv` and recovered pipeline files (`cardio_pipeline.pkl`, `cardio_metadata.json`, `evaluation_metrics.json`) in the project root (run `python train.py` to regenerate them cleanly).
 
 ### Install Backend Dependencies
 
@@ -87,7 +92,7 @@ VITE_API_TIMEOUT_MS=15000
 ```
 
 Optional Backend Environment Variables:
-- `CARDIOPREDICT_MODEL_DIR`: Override directory containing `LR.pkl`, `scaler.pkl`, `columns.pkl`, and `heart.csv`.
+- `CARDIOPREDICT_MODEL_DIR`: Override directory containing `cardio_pipeline.pkl`, `cardio_metadata.json`, `evaluation_metrics.json`, and `heart.csv`.
 - `CARDIOPREDICT_CORS_ORIGINS`: Comma-separated list of allowed frontend origins (defaults include `http://localhost:5173` and `http://localhost:4173`).
 
 ### Start React Development Server
@@ -105,11 +110,11 @@ Open `http://localhost:5173` in your browser.
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | `GET` | `/health` | Returns backend health, loaded estimator metadata, probability & SHAP support. |
-| `POST` | `/predict` | Validates 11 clinical parameters, applies `columns.pkl` + `scaler.pkl`, runs `LR.pkl`, returns class, positive-class probability, and SHAP contributions. |
+| `POST` | `/predict` | Validates 11 clinical parameters, runs `cardio_pipeline.pkl`, and returns class, positive-class probability, and SHAP contributions. |
 | `POST` | `/explain` | Returns full individual SHAP log-odds breakdown (`base_value`, `decision_logit`, positive & negative feature drivers). |
-| `GET` | `/explain/global` | Returns global mean `|SHAP|` importance and standardized model coefficients across all 15 features. |
+| `GET` | `/explain/global` | Returns global mean `|SHAP|` importance and model coefficients across all 15 features. |
 | `GET` | `/analytics` | Computes real Recharts distributions and cohort averages from `heart.csv` with optional query filters (`sex`, `chest_pain`, `fasting_bs`, `exercise_angina`, `outcome`, `exclude_zero_chol`, `min_age`, `max_age`). |
-| `GET` | `/model-insights` | Returns model specification, global feature importance, and honest held-out evaluation status (`null` metrics when no separate test set exists). |
+| `GET` | `/model-insights` | Returns pipeline specification, global feature importance, and verified held-out test metrics from `evaluation_metrics.json`. |
 | `GET` | `/history` | Lists real predictions generated during the active backend session. |
 | `DELETE` | `/history` | Clears in-memory backend session predictions. |
 

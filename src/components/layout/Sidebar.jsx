@@ -172,7 +172,7 @@ export default function Sidebar({
       <div className="border-t border-slate-100 p-3">
         {isCollapsed ? (
           <div
-            title="Model Schema: 15 features (LR.pkl)"
+            title="Model Schema: cardio_pipeline.pkl (15 features)"
             className="flex justify-center py-1 text-teal-600"
           >
             <Activity className="h-4 w-4" />
@@ -181,7 +181,7 @@ export default function Sidebar({
           <div className="rounded-xl border border-slate-200/80 bg-[#f8fbff] p-3">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
-                Model Schema
+                Model Pipeline
               </span>
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700">
                 <span className="h-1.5 w-1.5 rounded-full bg-teal-500" />
@@ -189,10 +189,10 @@ export default function Sidebar({
               </span>
             </div>
             <p className="mt-1 font-mono text-xs font-medium text-[#0f2942]">
-              LR.pkl • 15 features
+              cardio_pipeline.pkl
             </p>
             <p className="mt-0.5 text-[11px] text-slate-500">
-              StandardScaler + One-Hot Schema
+              ColumnTransformer + LR (15 features)
             </p>
           </div>
         )}

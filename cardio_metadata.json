@@ -1,0 +1,91 @@
+{
+  "artifact": "cardio_pipeline.pkl",
+  "trainedAt": "2026-12-03T06:27:32.653466+00:00",
+  "sklearnVersion": "1.9.0",
+  "algorithm": "LogisticRegression",
+  "hyperparameters": {
+    "C": 1.0,
+    "solver": "lbfgs",
+    "max_iter": 1000,
+    "random_state": 42
+  },
+  "dataset": {
+    "file": "heart.csv",
+    "totalRows": 918,
+    "duplicates": 0,
+    "nanValues": 0,
+    "zeroRestingBPCount": 1,
+    "zeroCholesterolCount": 172,
+    "classCounts": {
+      "1": 508,
+      "0": 410
+    }
+  },
+  "split": {
+    "strategy": "Stratified train/test split",
+    "testSize": 0.2,
+    "randomSeed": 42,
+    "trainRows": 734,
+    "testRows": 184,
+    "trainPositiveCount": 406,
+    "trainNegativeCount": 328,
+    "testPositiveCount": 102,
+    "testNegativeCount": 82
+  },
+  "rawFeatureColumns": [
+    "Age",
+    "Sex",
+    "ChestPainType",
+    "RestingBP",
+    "Cholesterol",
+    "FastingBS",
+    "RestingECG",
+    "MaxHR",
+    "ExerciseAngina",
+    "Oldpeak",
+    "ST_Slope"
+  ],
+  "transformedFeatureColumns": [
+    "RestingBP",
+    "Cholesterol",
+    "Age",
+    "MaxHR",
+    "Oldpeak",
+    "FastingBS",
+    "Sex_M",
+    "ChestPainType_ATA",
+    "ChestPainType_NAP",
+    "ChestPainType_TA",
+    "RestingECG_Normal",
+    "RestingECG_ST",
+    "ExerciseAngina_Y",
+    "ST_Slope_Flat",
+    "ST_Slope_Up"
+  ],
+  "categoricalColumns": [
+    "Sex",
+    "ChestPainType",
+    "RestingECG",
+    "ExerciseAngina",
+    "ST_Slope"
+  ],
+  "zeroImputedNumericalColumns": [
+    "RestingBP",
+    "Cholesterol"
+  ],
+  "continuousNumericalColumns": [
+    "Age",
+    "MaxHR",
+    "Oldpeak"
+  ],
+  "binaryPassthroughColumns": [
+    "FastingBS"
+  ],
+  "targetColumn": "HeartDisease",
+  "targetMapping": {
+    "0": "No Heart Disease",
+    "1": "Heart Disease"
+  },
+  "positiveClass": 1,
+  "oldpeakDtype": "float64"
+}

@@ -72,10 +72,14 @@ async def health_check(request: Request):
     return {
         "status": "ok",
         "model_loaded": True,
-        "estimator": type(bundle.model).__name__,
-        "feature_count": len(bundle.feature_columns),
+        "artifact": "cardio_pipeline.pkl",
+        "is_pipeline": hasattr(bundle.pipeline, "steps"),
+        "estimator": type(bundle.classifier).__name__,
+        "raw_feature_count": len(bundle.raw_feature_columns),
+        "feature_count": len(bundle.transformed_feature_columns),
         "supports_probability": bundle.supports_probability,
         "explanation_available": bundle.explanation_available,
+        "evaluation_available": bundle.evaluation_metrics is not None,
         "dataset_loaded": bundle.dataset_df is not None,
     }
 

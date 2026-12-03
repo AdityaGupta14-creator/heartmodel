@@ -196,7 +196,7 @@ export default function Navbar({ title, subtitle, onOpenMobileMenu }) {
                     <div>
                       <p className="font-medium text-[#0f2942]">
                         {isOnline
-                          ? 'LR.pkl model active on FastAPI'
+                          ? 'cardio_pipeline.pkl active on FastAPI'
                           : 'FastAPI backend disconnected'}
                       </p>
                       <p className="text-slate-500">

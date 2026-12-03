@@ -20,8 +20,8 @@ export default function ResultsPage() {
         </h2>
         <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-500">
           Submit a clinical assessment on the Heart Disease Prediction form to view the trained{' '}
-          <code className="font-mono">LR.pkl</code> classification, probability, and SHAP
-          feature explanation.
+          <code className="font-mono">cardio_pipeline.pkl</code> classification, probability, and
+          SHAP feature explanation.
         </p>
 
         <div className="mt-6 flex flex-wrap justify-center gap-3">

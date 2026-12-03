@@ -67,7 +67,8 @@ export default function OverviewPage() {
             <p className="mt-0.5 text-xs text-slate-500">
               Dataset distributions are served directly from FastAPI using{' '}
               <code className="font-mono">heart.csv</code>. Predictions execute against{' '}
-              <code className="font-mono">LR.pkl</code> via <code className="font-mono">POST /predict</code>.
+              <code className="font-mono">cardio_pipeline.pkl</code> via{' '}
+              <code className="font-mono">POST /predict</code>.
             </p>
           </div>
         </div>
@@ -88,7 +89,7 @@ export default function OverviewPage() {
           value={stats.totalCount}
           subtitle={
             stats.totalCount > 0
-              ? 'Real LR.pkl backend inferences recorded'
+              ? 'Real cardio_pipeline.pkl inferences recorded'
               : 'No predictions run in this session yet'
           }
           icon={Activity}
@@ -114,7 +115,7 @@ export default function OverviewPage() {
           icon={Stethoscope}
           tone={latestMeta ? (latest.prediction === 1 ? 'rose' : 'teal') : 'slate'}
           isUnavailable={!latest}
-          badgeText={latest ? 'LR.pkl Output' : 'No runs yet'}
+          badgeText={latest ? 'cardio_pipeline.pkl' : 'No runs yet'}
           badgeVariant={latest ? 'teal' : 'neutral'}
         />
 
@@ -138,8 +139,8 @@ export default function OverviewPage() {
           }
           subtitle={
             liveAccuracy !== null && liveAccuracy !== undefined
-              ? 'Verified held-out test accuracy'
-              : 'No separate test split stored alongside LR.pkl'
+              ? 'Verified held-out test accuracy (n=184)'
+              : 'Held-out test accuracy unavailable'
           }
           icon={Target}
           tone="amber"
@@ -164,7 +165,7 @@ export default function OverviewPage() {
                 Start New Prediction
               </h3>
               <p className="text-xs text-slate-500">
-                Run live LR.pkl inference &amp; SHAP explanation
+                Run live pipeline inference &amp; SHAP explanation
               </p>
             </div>
           </div>
@@ -184,7 +185,7 @@ export default function OverviewPage() {
                 View Model Insights
               </h3>
               <p className="text-xs text-slate-500">
-                Inspect LR.pkl coefficients &amp; global SHAP importance
+                Inspect coefficients, test metrics &amp; SHAP importance
               </p>
             </div>
           </div>

@@ -13,31 +13,31 @@ from ..schemas.prediction import (
     HeartPredictionInput,
     PredictionResponse,
 )
-from .model_loader import FEATURE_DISPLAY_LABELS, ModelBundle, encode_raw_dataframe
+from .model_loader import FEATURE_DISPLAY_LABELS, ModelBundle
 
 MEDICAL_DISCLAIMER = (
     "Experimental ML prediction only — not a medical diagnosis. "
-    "Feature contributions explain how the statistical model weighted inputs "
+    "Feature contributions explain how the statistical pipeline weighted inputs "
     "and do not represent causal relationships or independent medical risk factors."
 )
 
 
-def _preprocess_single(payload: HeartPredictionInput, bundle: ModelBundle) -> tuple[pd.DataFrame, np.ndarray]:
-    raw_df = pd.DataFrame([payload.model_dump()])
-    encoded_df = encode_raw_dataframe(raw_df, bundle.feature_columns)
-    scaled_array = bundle.scaler.transform(encoded_df)
-    return encoded_df, scaled_array
+def _prepare_raw_dataframe(payload: HeartPredictionInput, bundle: ModelBundle) -> pd.DataFrame:
+    """Build single-row DataFrame preserving exact training column order and float Oldpeak."""
+    raw_dict = payload.model_dump()
+    raw_df = pd.DataFrame([raw_dict])[bundle.raw_feature_columns].copy()
+    raw_df["Oldpeak"] = raw_df["Oldpeak"].astype(float)
+    return raw_df
 
 
 def _compute_shap_contributions(
-    encoded_df: pd.DataFrame,
-    scaled_array: np.ndarray,
+    transformed_array: np.ndarray,
     bundle: ModelBundle,
 ) -> tuple[float | None, float | None, list[FeatureContributionItem]]:
     if not bundle.explanation_available or bundle.explainer is None:
         return None, None, []
 
-    shap_values = np.asarray(bundle.explainer.shap_values(scaled_array), dtype=float)
+    shap_values = np.asarray(bundle.explainer.shap_values(transformed_array), dtype=float)
     row_shap = shap_values[0] if shap_values.ndim == 2 else shap_values
 
     raw_base = bundle.explainer.expected_value
@@ -47,21 +47,21 @@ def _compute_shap_contributions(
         base_value = float(raw_base)
 
     decision_logit = None
-    if callable(getattr(bundle.model, "decision_function", None)):
-        decision_logit = round(float(bundle.model.decision_function(scaled_array)[0]), 6)
+    if callable(getattr(bundle.classifier, "decision_function", None)):
+        decision_logit = round(float(bundle.classifier.decision_function(transformed_array)[0]), 6)
 
-    row_encoded = encoded_df.iloc[0]
+    row_vals = transformed_array[0]
     items: list[FeatureContributionItem] = []
-    for col, sv in zip(bundle.feature_columns, row_shap):
-        val = round(float(sv), 4)
+    for idx, col in enumerate(bundle.transformed_feature_columns):
+        sv = round(float(row_shap[idx]), 4)
         items.append(
             FeatureContributionItem(
                 feature=col,
                 label=FEATURE_DISPLAY_LABELS.get(col, col),
-                impact=val,
-                shap_value=val,
-                direction="risk" if val >= 0 else "protective",
-                encoded_value=float(row_encoded[col]),
+                impact=sv,
+                shap_value=sv,
+                direction="risk" if sv >= 0 else "protective",
+                encoded_value=round(float(row_vals[idx]), 4),
             )
         )
 
@@ -74,24 +74,24 @@ def run_prediction(
     bundle: ModelBundle,
     record_history: bool = True,
 ) -> PredictionResponse:
-    encoded_df, scaled_array = _preprocess_single(payload, bundle)
+    raw_df = _prepare_raw_dataframe(payload, bundle)
+    transformed_array = bundle.preprocessor.transform(raw_df)
 
-    raw_pred = bundle.model.predict(scaled_array)[0]
+    raw_pred = bundle.pipeline.predict(raw_df)[0]
     prediction = 1 if int(raw_pred) == 1 else 0
 
     probability: float | None = None
     if bundle.supports_probability and bundle.positive_class_index is not None:
-        probs = bundle.model.predict_proba(scaled_array)[0]
+        probs = bundle.pipeline.predict_proba(raw_df)[0]
         probability = round(float(probs[bundle.positive_class_index]), 6)
 
-    base_value, _, contributions = _compute_shap_contributions(
-        encoded_df, scaled_array, bundle
-    )
+    base_value, _, contributions = _compute_shap_contributions(transformed_array, bundle)
 
     encoded_dict = {
-        col: float(encoded_df.iloc[0][col]) for col in bundle.feature_columns
+        col: round(float(transformed_array[0, idx]), 4)
+        for idx, col in enumerate(bundle.transformed_feature_columns)
     }
-    encoded_vector = [encoded_dict[col] for col in bundle.feature_columns]
+    encoded_vector = [encoded_dict[col] for col in bundle.transformed_feature_columns]
 
     pred_id = f"PRED-{uuid4().hex[:8].upper()}"
     timestamp = datetime.now(timezone.utc).isoformat()
@@ -109,7 +109,7 @@ def run_prediction(
         prediction_label=label,
         probability=probability,
         supports_probability=bundle.supports_probability and probability is not None,
-        model_name=f"{type(bundle.model).__name__} (LR.pkl)",
+        model_name=f"{type(bundle.classifier).__name__} Pipeline (cardio_pipeline.pkl)",
         input=payload,
         encoded_features=encoded_dict,
         encoded_vector=encoded_vector,
@@ -126,7 +126,7 @@ def run_prediction(
             "createdAt": response.timestamp,
             "isMock": False,
             "isDemoRecord": False,
-            "sourceLabel": "FastAPI ML Backend (LR.pkl)",
+            "sourceLabel": "FastAPI ML Backend (cardio_pipeline.pkl)",
             "modelName": response.model_name,
             "prediction": response.prediction,
             "prediction_label": response.prediction_label,
@@ -145,18 +145,19 @@ def run_prediction(
 
 
 def run_explanation(payload: HeartPredictionInput, bundle: ModelBundle) -> ExplanationResponse:
-    encoded_df, scaled_array = _preprocess_single(payload, bundle)
+    raw_df = _prepare_raw_dataframe(payload, bundle)
+    transformed_array = bundle.preprocessor.transform(raw_df)
 
-    raw_pred = bundle.model.predict(scaled_array)[0]
+    raw_pred = bundle.pipeline.predict(raw_df)[0]
     prediction = 1 if int(raw_pred) == 1 else 0
 
     probability: float | None = None
     if bundle.supports_probability and bundle.positive_class_index is not None:
-        probs = bundle.model.predict_proba(scaled_array)[0]
+        probs = bundle.pipeline.predict_proba(raw_df)[0]
         probability = round(float(probs[bundle.positive_class_index]), 6)
 
     base_value, decision_logit, all_items = _compute_shap_contributions(
-        encoded_df, scaled_array, bundle
+        transformed_array, bundle
     )
 
     positive_items = [item for item in all_items if item.impact > 0]
@@ -175,7 +176,7 @@ def run_explanation(payload: HeartPredictionInput, bundle: ModelBundle) -> Expla
         all_contributions=all_items,
         interpretation_note=(
             f"{bundle.explanation_note} Contributions reflect how each feature shifts this "
-            "model's predicted log-odds relative to the baseline; they are not causal effects "
+            "model's predicted log-odds relative to the training baseline; they are not causal effects "
             "or clinical risk guarantees."
         ),
     )

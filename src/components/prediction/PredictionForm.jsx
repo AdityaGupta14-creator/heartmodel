@@ -594,10 +594,9 @@ export default function PredictionForm({
           </div>
           <p className="mt-2 text-xs leading-relaxed text-slate-600">
             Inputs map directly to the 11 columns in <code className="font-mono">heart.csv</code>{' '}
-            and encode into the exact 15-feature schema expected by{' '}
-            <code className="font-mono">columns.pkl</code>,{' '}
-            <code className="font-mono">scaler.pkl</code>, and{' '}
-            <code className="font-mono">LR.pkl</code>.
+            and pass directly into <code className="font-mono">cardio_pipeline.pkl</code>{' '}
+            (<code className="font-mono">ColumnTransformer</code> +{' '}
+            <code className="font-mono">LogisticRegression</code>).
           </p>
 
           <div className="mt-4 space-y-2 rounded-xl border border-slate-100 bg-[#f8fbff] p-3 text-xs">

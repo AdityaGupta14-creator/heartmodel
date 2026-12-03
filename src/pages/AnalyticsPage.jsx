@@ -186,7 +186,7 @@ export default function AnalyticsPage() {
                 <span className="text-xs font-bold text-[#0f2942]">
                   Individual Measurement ({selectedPatient.id}) vs Filtered Dataset Mean
                 </span>
-                <StatusBadge variant="teal">Live LR.pkl Prediction</StatusBadge>
+                <StatusBadge variant="teal">Live Pipeline Prediction</StatusBadge>
               </div>
               <span className="text-[11px] text-slate-500">
                 Blue dashed lines on charts mark the individual patient&apos;s distribution bucket.
