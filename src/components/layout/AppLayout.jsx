@@ -7,7 +7,7 @@ export default function AppLayout({ title, subtitle, children }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-[#f4f8fc] text-[#0f2942]">
+    <div className="flex min-h-screen bg-[#eef2ff] text-[#12134a]">
       <Sidebar
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}

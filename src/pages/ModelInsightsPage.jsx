@@ -340,7 +340,7 @@ export default function ModelInsightsPage() {
                   type="monotone"
                   dataKey="tpr"
                   name="Model ROC"
-                  stroke="#1d6fe8"
+                  stroke="#ec531c"
                   strokeWidth={2.5}
                   dot={{ r: 3 }}
                 />
@@ -388,7 +388,7 @@ export default function ModelInsightsPage() {
                   type="monotone"
                   dataKey="precision"
                   name="Model PR"
-                  stroke="#0d9488"
+                  stroke="#4f5bd5"
                   strokeWidth={2.5}
                   dot={{ r: 3 }}
                 />
@@ -469,10 +469,10 @@ export default function ModelInsightsPage() {
                     key={entry.feature}
                     fill={
                       activeMode === 'shap'
-                        ? '#1d6fe8'
+                        ? '#4f5bd5'
                         : entry.coefficient >= 0
-                          ? '#e11d48'
-                          : '#0d9488'
+                          ? '#ec531c'
+                          : '#10b981'
                     }
                   />
                 ))}
@@ -618,7 +618,7 @@ export default function ModelInsightsPage() {
                   type="monotone"
                   dataKey="actualFraction"
                   name="Observed Positive Fraction"
-                  stroke="#1d6fe8"
+                  stroke="#ec531c"
                   strokeWidth={2.5}
                   dot={{ r: 4 }}
                 />

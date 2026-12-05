@@ -367,13 +367,13 @@ export default function PredictionResult({ result }) {
                 <Bar
                   dataKey="patient"
                   name="Individual Measurement"
-                  fill="#1d6fe8"
+                  fill="#ec531c"
                   radius={[6, 6, 0, 0]}
                 />
                 <Bar
                   dataKey="datasetAvg"
                   name="Dataset Cohort Mean"
-                  fill="#94a3b8"
+                  fill="#4f5bd5"
                   radius={[6, 6, 0, 0]}
                 />
               </BarChart>

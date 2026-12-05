@@ -20,7 +20,7 @@ export default function DataTable({
       <div className="overflow-x-auto">
         <table className="w-full min-w-[680px] border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+            <tr className="border-b border-[#dce3f7] bg-[#f4f6ff] text-xs font-semibold tracking-wide text-[#555b7a] uppercase">
               {columns.map((col) => (
                 <th
                   key={col.key}
@@ -32,19 +32,19 @@ export default function DataTable({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 bg-white">
+          <tbody className="divide-y divide-[#eef2ff] bg-white">
             {rows.map((row, idx) => (
               <tr
                 key={rowKey(row, idx)}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
-                className={`transition-colors hover:bg-blue-50/40 ${
+                className={`transition-colors hover:bg-[#f4f6ff] ${
                   onRowClick ? 'cursor-pointer' : ''
                 }`}
               >
                 {columns.map((col) => (
                   <td
                     key={col.key}
-                    className={`px-4 py-3.5 align-middle text-[#0f2942] ${col.cellClassName || ''}`}
+                    className={`px-4 py-3.5 align-middle text-[#12134a] ${col.cellClassName || ''}`}
                   >
                     {col.render ? col.render(row) : row[col.key]}
                   </td>

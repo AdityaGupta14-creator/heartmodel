@@ -46,7 +46,7 @@ export default function Navbar({ title, subtitle, onOpenMobileMenu }) {
   return (
     <header
       ref={containerRef}
-      className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm"
+      className="sticky top-0 z-30 border-b border-[#dce3f7] bg-white/95 backdrop-blur-sm"
     >
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-3">
@@ -60,11 +60,11 @@ export default function Navbar({ title, subtitle, onOpenMobileMenu }) {
           </button>
 
           <div className="min-w-0">
-            <h1 className="truncate font-display text-lg font-bold text-[#0f2942] sm:text-xl">
+            <h1 className="truncate font-display text-lg font-bold text-[#12134a] sm:text-xl">
               {title}
             </h1>
             {subtitle && (
-              <p className="hidden truncate text-xs text-slate-500 sm:block">
+              <p className="hidden truncate text-xs text-[#555b7a] sm:block">
                 {subtitle}
               </p>
             )}
@@ -241,12 +241,12 @@ export default function Navbar({ title, subtitle, onOpenMobileMenu }) {
               aria-expanded={openMenu === 'profile'}
               className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white py-1.5 pr-2.5 pl-1.5 text-left transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
             >
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0f2942] text-xs font-bold text-white">
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#12134a] text-xs font-bold text-white">
                 CP
               </div>
               <div className="hidden md:block">
-                <p className="text-xs font-semibold text-[#0f2942]">Clinical Analyst</p>
-                <p className="text-[10px] text-slate-500">Cardiology Workspace</p>
+                <p className="text-xs font-semibold text-[#12134a]">Clinical Analyst</p>
+                <p className="text-[10px] text-[#555b7a]">Cardiology Workspace</p>
               </div>
               <ChevronDown className="hidden h-3.5 w-3.5 text-slate-400 md:block" />
             </button>

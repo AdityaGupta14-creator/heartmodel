@@ -75,7 +75,7 @@ export default function OverviewPage() {
 
         <Link
           to="/predict"
-          className="inline-flex items-center gap-2 rounded-xl bg-[#1d6fe8] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-700"
+          className="inline-flex items-center gap-2 rounded-full bg-[#ec531c] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_3px_0_#a3320a] transition hover:bg-[#d64310]"
         >
           <Stethoscope className="h-3.5 w-3.5" />
           Start New Prediction
@@ -261,7 +261,7 @@ export default function OverviewPage() {
                   <Tooltip
                     contentStyle={{ borderRadius: '12px', borderColor: '#e2ecf5', fontSize: '12px' }}
                   />
-                  <Bar dataKey="total" name="Patients" fill="#1d6fe8" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="total" name="Patients" fill="#4f5bd5" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </ChartCard>
@@ -284,7 +284,7 @@ export default function OverviewPage() {
                   <Tooltip
                     contentStyle={{ borderRadius: '12px', borderColor: '#e2ecf5', fontSize: '12px' }}
                   />
-                  <Bar dataKey="total" name="Patients" fill="#0d9488" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="total" name="Patients" fill="#ec531c" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </ChartCard>
@@ -306,7 +306,7 @@ export default function OverviewPage() {
                   <Tooltip
                     contentStyle={{ borderRadius: '12px', borderColor: '#e2ecf5', fontSize: '12px' }}
                   />
-                  <Bar dataKey="total" name="Patients" fill="#2563eb" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="total" name="Patients" fill="#0ea5e9" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </ChartCard>
@@ -328,7 +328,7 @@ export default function OverviewPage() {
                   <Tooltip
                     contentStyle={{ borderRadius: '12px', borderColor: '#e2ecf5', fontSize: '12px' }}
                   />
-                  <Bar dataKey="total" name="Patients" fill="#0f766e" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="total" name="Patients" fill="#12134a" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </ChartCard>
@@ -386,14 +386,14 @@ export default function OverviewPage() {
                     dataKey="negative"
                     stackId="a"
                     name="No Heart Disease (0)"
-                    fill="#0d9488"
+                    fill="#10b981"
                     radius={[0, 0, 0, 0]}
                   />
                   <Bar
                     dataKey="positive"
                     stackId="a"
                     name="Heart Disease (1)"
-                    fill="#e11d48"
+                    fill="#ec531c"
                     radius={[6, 6, 0, 0]}
                   />
                 </BarChart>

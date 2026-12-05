@@ -13,7 +13,7 @@ export default function ChartCard({
       <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-base font-semibold text-[#0f2942]">{title}</h3>
+            <h3 className="text-base font-semibold text-[#12134a]">{title}</h3>
             {badge}
           </div>
           {subtitle && (

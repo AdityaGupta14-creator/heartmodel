@@ -161,7 +161,7 @@ export default function HistoryPage() {
           )}
           <Link
             to="/predict"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#1d6fe8] px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#ec531c] px-4 py-2 text-xs font-semibold text-white shadow-[0_3px_0_#a3320a] transition hover:bg-[#d64310]"
           >
             <Stethoscope className="h-3.5 w-3.5" />
             New Prediction

@@ -1,11 +1,12 @@
 import StatusBadge from './StatusBadge';
 
 const ICON_TONES = {
-  blue: 'bg-blue-50 text-blue-600 border-blue-100',
-  teal: 'bg-teal-50 text-teal-600 border-teal-100',
-  rose: 'bg-rose-50 text-rose-600 border-rose-100',
-  amber: 'bg-amber-50 text-amber-600 border-amber-100',
-  slate: 'bg-slate-100 text-slate-600 border-slate-200',
+  blue: 'bg-[#eef2ff] text-[#4f5bd5] border-[#d3dbf7]',
+  orange: 'bg-[#fff2ec] text-[#ec531c] border-[#ffd6c4]',
+  teal: 'bg-emerald-50 text-emerald-600 border-emerald-200',
+  rose: 'bg-rose-50 text-rose-600 border-rose-200',
+  amber: 'bg-amber-50 text-amber-600 border-amber-200',
+  slate: 'bg-[#eef2ff] text-[#555b7a] border-[#d3dbf7]',
 };
 
 export default function StatCard({
@@ -31,7 +32,7 @@ export default function StatCard({
           <div className="mt-2 flex items-baseline gap-2">
             <span
               className={`tabular-nums text-2xl font-bold tracking-tight ${
-                isUnavailable ? 'text-slate-400' : 'text-[#0f2942]'
+                isUnavailable ? 'text-[#8b92b2]' : 'text-[#12134a]'
               }`}
             >
               {value}

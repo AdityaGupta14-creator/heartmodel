@@ -1,7 +1,8 @@
 const VARIANTS = {
-  neutral: 'bg-slate-100 text-slate-700 border-slate-200',
-  blue: 'bg-blue-50 text-blue-700 border-blue-200',
-  teal: 'bg-teal-50 text-teal-700 border-teal-200',
+  neutral: 'bg-[#eef2ff] text-[#3a3f6b] border-[#d3dbf7]',
+  blue: 'bg-[#eef2ff] text-[#3b42a6] border-[#cbd4f6]',
+  orange: 'bg-[#fff2ec] text-[#c83e0e] border-[#ffd6c4]',
+  teal: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   success: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   warning: 'bg-amber-50 text-amber-800 border-amber-200',
   danger: 'bg-rose-50 text-rose-700 border-rose-200',
@@ -10,9 +11,10 @@ const VARIANTS = {
 export default function StatusBadge({ variant = 'neutral', children, dot = false, className = '' }) {
   const styles = VARIANTS[variant] || VARIANTS.neutral;
   const dotColors = {
-    neutral: 'bg-slate-400',
-    blue: 'bg-blue-500',
-    teal: 'bg-teal-500',
+    neutral: 'bg-[#646b8a]',
+    blue: 'bg-[#4f5bd5]',
+    orange: 'bg-[#ec531c]',
+    teal: 'bg-emerald-500',
     success: 'bg-emerald-500',
     warning: 'bg-amber-500',
     danger: 'bg-rose-500',

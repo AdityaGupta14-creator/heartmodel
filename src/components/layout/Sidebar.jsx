@@ -23,7 +23,7 @@ const NAV_ITEMS = [
 function CardioLogo({ collapsed }) {
   return (
     <div className="flex items-center gap-3 overflow-hidden">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0f2942] text-white shadow-xs">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ec531c] text-white shadow-[0_3px_0_#a3320a]">
         <svg
           viewBox="0 0 24 24"
           fill="none"
@@ -32,13 +32,13 @@ function CardioLogo({ collapsed }) {
         >
           <path
             d="M12 20.5s-7-4.35-9.2-8.4C1.2 9.15 2.7 5.5 6.3 5.05c2.05-.25 3.9.8 5.7 2.85 1.8-2.05 3.65-3.1 5.7-2.85 3.6.45 5.1 4.1 3.5 7.05-2.2 4.05-9.2 8.4-9.2 8.4Z"
-            stroke="#38bdf8"
+            stroke="#ffffff"
             strokeWidth="1.75"
             strokeLinejoin="round"
           />
           <path
             d="M4.5 12.2h3.2l1.6-2.8 2.4 5.2 2-3.6 1.3 1.2h4.5"
-            stroke="#2dd4bf"
+            stroke="#ffe4d6"
             strokeWidth="1.8"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -48,11 +48,11 @@ function CardioLogo({ collapsed }) {
       {!collapsed && (
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <span className="font-display text-base font-bold tracking-tight text-[#0f2942]">
+            <span className="font-display text-base font-bold tracking-tight text-[#12134a]">
               CardioPredict
             </span>
           </div>
-          <p className="truncate text-[11px] font-medium text-slate-500">
+          <p className="truncate text-[11px] font-medium text-[#555b7a]">
             Cardiac Risk Analytics
           </p>
         </div>
@@ -137,12 +137,12 @@ export default function Sidebar({
               onClick={isMobile ? onCloseMobile : undefined}
               title={isCollapsed ? label : undefined}
               className={({ isActive }) =>
-                `group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all focus-visible:outline-2 focus-visible:outline-blue-600 ${
+                `group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all focus-visible:outline-2 focus-visible:outline-[#ec531c] ${
                   isCollapsed ? 'justify-center px-2' : ''
                 } ${
                   isActive
-                    ? 'bg-blue-50/90 text-[#1d6fe8] shadow-[inset_0_0_0_1px_rgba(29,111,232,0.14)]'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-[#0f2942]'
+                    ? 'bg-[#fff2ec] text-[#c83e0e] shadow-[inset_0_0_0_1px_rgba(236,83,28,0.18)]'
+                    : 'text-[#555b7a] hover:bg-[#eef2ff]/70 hover:text-[#12134a]'
                 }`
               }
             >
@@ -151,14 +151,14 @@ export default function Sidebar({
                   {isActive && !isCollapsed && (
                     <span
                       aria-hidden="true"
-                      className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-[#1d6fe8]"
+                      className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-[#ec531c]"
                     />
                   )}
                   <Icon
                     className={`h-[18px] w-[18px] shrink-0 transition-colors ${
                       isActive
-                        ? 'text-[#1d6fe8]'
-                        : 'text-slate-400 group-hover:text-[#0f2942]'
+                        ? 'text-[#ec531c]'
+                        : 'text-[#7c83a6] group-hover:text-[#12134a]'
                     }`}
                   />
                   {!isCollapsed && <span className="truncate">{label}</span>}
@@ -178,20 +178,20 @@ export default function Sidebar({
             <Activity className="h-4 w-4" />
           </div>
         ) : (
-          <div className="rounded-xl border border-slate-200/80 bg-[#f8fbff] p-3">
+          <div className="rounded-xl border border-[#dce3f7] bg-[#eef2ff] p-3">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
+              <span className="text-[11px] font-semibold tracking-wide text-[#555b7a] uppercase">
                 Model Pipeline
               </span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700">
-                <span className="h-1.5 w-1.5 rounded-full bg-teal-500" />
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 Verified
               </span>
             </div>
-            <p className="mt-1 font-mono text-xs font-medium text-[#0f2942]">
+            <p className="mt-1 font-mono text-xs font-semibold text-[#12134a]">
               cardio_pipeline.pkl
             </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">
+            <p className="mt-0.5 text-[11px] text-[#555b7a]">
               ColumnTransformer + LR (15 features)
             </p>
           </div>

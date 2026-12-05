@@ -58,7 +58,7 @@ function NumericSliderField({
     : range.min;
 
   return (
-    <div className="rounded-xl border border-slate-200/80 bg-slate-50/40 p-3.5 transition focus-within:border-blue-300 focus-within:bg-white">
+    <div className="rounded-xl border border-[#dce3f7] bg-[#f6f8ff] p-3.5 transition focus-within:border-[#4f5bd5] focus-within:bg-white">
       <FieldLabel
         htmlFor={id}
         label={label}
@@ -91,7 +91,7 @@ function NumericSliderField({
           step={range.step}
           value={clampedSlider}
           onChange={(e) => onChange(name, e.target.value)}
-          className="h-1.5 w-full cursor-pointer accent-[#1d6fe8]"
+          className="h-1.5 w-full cursor-pointer accent-[#ec531c]"
         />
       </div>
       <p id={`${id}-desc`} className="mt-1.5 text-xs text-slate-500">
@@ -575,7 +575,7 @@ export default function PredictionForm({
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex items-center gap-2.5 rounded-xl bg-[#1d6fe8] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            className="inline-flex items-center gap-2.5 rounded-full bg-[#ec531c] px-6 py-3 text-sm font-semibold text-white shadow-[0_3px_0_#a3320a] transition hover:bg-[#d64310] disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ec531c]"
           >
             <HeartPulse className={`h-4 w-4 ${loading ? 'animate-pulse' : ''}`} />
             {loading ? 'Running Assessment...' : 'Predict Heart Disease'}
